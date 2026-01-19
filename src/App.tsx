@@ -1,87 +1,213 @@
-import { useState } from 'react'
+import React, { useState } from 'react'
 import './App.css'
 
-function App() {
-  const [previsao, setPrevisao] = useState<any>(null);
-  const [cidadeSel, setCidadeSel] = useState<string>("");
-  const API_KEY = "50aa504cf8d194881d7d01cf98fc6533"; 
+// Dados das cidades do desafio
+const CITIES = [
+  { 
+    id: 1, 
+    name: 'Dallol', 
+    country: 'Etiópia', 
+    countryCode: 'ET', 
+    temp: 40, 
+    condition: 'Extremamente Quente',
+    humidity: 15,
+    windSpeed: 12,
+    feelsLike: 45
+  },
+  { 
+    id: 2, 
+    name: 'Fairbanks', 
+    country: 'Estados Unidos', 
+    countryCode: 'EUA', 
+    temp: -15, 
+    condition: 'Extremamente Frio',
+    humidity: 70,
+    windSpeed: 8,
+    feelsLike: -25
+  },
+  { 
+    id: 3, 
+    name: 'Londres', 
+    country: 'Reino Unido', 
+    countryCode: 'GB', 
+    temp: 12, 
+    condition: 'Nublado',
+    humidity: 85,
+    windSpeed: 18,
+    feelsLike: 10
+  },
+  { 
+    id: 4, 
+    name: 'Recife', 
+    country: 'Brasil', 
+    countryCode: 'BR', 
+    temp: 28, 
+    condition: 'Ensolarado',
+    humidity: 75,
+    windSpeed: 10,
+    feelsLike: 31
+  },
+  { 
+    id: 5, 
+    name: 'Vancouver', 
+    country: 'Canadá', 
+    countryCode: 'CA', 
+    temp: 8, 
+    condition: 'Chuvoso',
+    humidity: 80,
+    windSpeed: 15,
+    feelsLike: 5
+  },
+  { 
+    id: 6, 
+    name: 'Yakutsk', 
+    country: 'Rússia', 
+    countryCode: 'RU', 
+    temp: -35, 
+    condition: 'Extremamente Frio',
+    humidity: 65,
+    windSpeed: 5,
+    feelsLike: -45
+  }
+]
 
-  const cidades = [
-    { nome: "Dallol", id: "Dallol" },
-    { nome: "Fairbanks", id: "Fairbanks" },
-    { nome: "London", id: "London" },
-    { nome: "Recife", id: "Recife" },
-    { nome: "Vancouver", id: "Vancouver" },
-    { nome: "Yakutsk", id: "Yakutsk" },
-  ];
+// Tipos TypeScript
+interface City {
+  id: number
+  name: string
+  country: string
+  countryCode: string
+  temp: number
+  condition: string
+  humidity: number
+  windSpeed: number
+  feelsLike: number
+}
 
-  async function buscarPrevisao(cidade: string) {
-    setCidadeSel(cidade);
-    const url = `https://api.openweathermap.org/data/2.5/forecast?q=${cidade}&appid=${API_KEY}&units=metric&lang=pt_br`;
-    
-    try {
-      const resposta = await fetch(url);
-      const dados = await resposta.json();
+// Tela de detalhes da cidade
+interface CityDetailProps {
+  city: City
+  onBack: () => void
+}
+
+const CityDetailScreen: React.FC<CityDetailProps> = ({ city, onBack }) => {
+  return (
+    <div className="city-detail-screen">
+      <button className="back-button" onClick={onBack}>
+        ← Voltar
+      </button>
       
-      // Filtro para os horários de referência do desafio
-      const horariosAlvo = ["03:00:00", "09:00:00", "15:00:00", "21:00:00"];
-      const filtrados = dados.list.filter((item: any) => 
-        horariosAlvo.some(h => item.dt_txt.includes(h))
-      ).slice(0, 4);
+      <header className="detail-header">
+        <h1 className="detail-title">{city.name}</h1>
+        <p className="detail-country">{city.country} - {city.countryCode}</p>
+      </header>
 
-      setPrevisao({
-        atual: dados.list[0],
-        detalhes: filtrados,
-        nome: dados.city.name
-      });
-    } catch (erro) { console.error(erro); }
+      <div className="temperature-display">
+        <span className="main-temperature">{city.temp}°C</span>
+        <span className="feels-like">Sensação: {city.feelsLike}°C</span>
+      </div>
+
+      <div className="condition-display">
+        <h2>{city.condition}</h2>
+      </div>
+
+      <div className="weather-details-grid">
+        <div className="detail-card">
+          <span className="detail-label">Umidade</span>
+          <span className="detail-value">{city.humidity}%</span>
+        </div>
+        
+        <div className="detail-card">
+          <span className="detail-label">Velocidade do Vento</span>
+          <span className="detail-value">{city.windSpeed} km/h</span>
+        </div>
+        
+        <div className="detail-card">
+          <span className="detail-label">Sensação Térmica</span>
+          <span className="detail-value">{city.feelsLike}°C</span>
+        </div>
+        
+        <div className="detail-card">
+          <span className="detail-label">País</span>
+          <span className="detail-value">{city.country}</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Componente principal
+function App() {
+  const [selectedCity, setSelectedCity] = useState<City | null>(null)
+  const [viewMode, setViewMode] = useState<'list' | 'detail'>('list')
+
+  // Função para selecionar cidade
+  const handleSelectCity = (city: City) => {
+    setSelectedCity(city)
   }
 
-  const getBgColor = () => {
-    if (cidadeSel === "Vancouver") return "#f5f5f5";
-    if (cidadeSel === "London" || cidadeSel === "Recife") return "#4facfe"; // Azul Madri
-    return "#111"; 
-  };
+  // Função para ver detalhes
+  const handleViewDetails = (city: City) => {
+    setSelectedCity(city)
+    setViewMode('detail')
+  }
 
+  // Função para voltar à lista
+  const handleBackToList = () => {
+    setViewMode('list')
+  }
+
+  // Tela de detalhes
+  if (viewMode === 'detail' && selectedCity) {
+    return <CityDetailScreen city={selectedCity} onBack={handleBackToList} />
+  }
+
+  // Tela principal apenas com lista de cidades
   return (
-    <div className="app-wrapper" style={{ backgroundColor: getBgColor() }}>
-      <main className="main-content">
-        {previsao ? (
-          <div className="weather-display">
-            <h1 className="city-title">{previsao.nome}</h1>
-            <p className="weather-desc">{previsao.atual.weather[0].description}</p>
-            <div className="main-temp">{Math.round(previsao.atual.main.temp)}°</div>
-            
-            <div className="forecast-grid">
-              {previsao.detalhes.map((h: any, i: number) => (
-                <div key={i} className="forecast-item">
-                  <p>{["Dawn", "Morning", "Afternoon", "Night"][i]}</p>
-                  <img src={`https://openweathermap.org/img/wn/${h.weather[0].icon}.png`} alt="icon" />
-                  <span>{Math.round(h.main.temp)}°</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="welcome">
-            <h1>Weather</h1>
-            <p>Select a city</p>
-          </div>
-        )}
+    <div className="app">
+      <header className="app-header">
+        <h1 className="app-title">Clima</h1>
+        <p className="app-subtitle">Selecione uma cidade</p>
+      </header>
 
-        <nav className="city-nav">
-          {cidades.map((c) => (
-            <button 
-              key={c.id} 
-              className="nav-btn" 
-              onClick={() => buscarPrevisao(c.id)}
-              style={{ color: getBgColor() === "#f5f5f5" ? "#333" : "#fff" }}
+      <main className="app-main">
+        <div className="cities-container">
+          {CITIES.map((city) => (
+            <div 
+              key={city.id}
+              className={`city-card ${selectedCity?.id === city.id ? 'selected' : ''}`}
+              onClick={() => handleSelectCity(city)}
             >
-              {c.nome}
-            </button>
+              <div className="city-info">
+                <h3 className="city-name">{city.name}</h3>
+                <p className="city-country">{city.country} - {city.countryCode}</p>
+              </div>
+              
+              {selectedCity?.id === city.id && (
+                <div className="city-details">
+                  <div className="temperature">
+                    <span className="temp-value">{city.temp}°C</span>
+                  </div>
+                  <p className="condition">{city.condition}</p>
+                  <button 
+                    className="details-button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleViewDetails(city)
+                    }}
+                  >
+                    Ver Detalhes →
+                  </button>
+                </div>
+              )}
+            </div>
           ))}
-        </nav>
+        </div>
       </main>
+
+      <footer className="app-footer">
+        <p>Desafio Frontend - Previsão do Tempo</p>
+      </footer>
     </div>
   )
 }
